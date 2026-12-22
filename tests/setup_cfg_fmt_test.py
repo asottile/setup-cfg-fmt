@@ -1013,6 +1013,7 @@ def test_file_directive_requirements_are_preserved(tmpdir):
     assert 'ci = file: a.txt, b.txt\n' in out
     assert 'plain =\n    pytest\n' in out
 
+
 def test_rewrite_extras(tmpdir):
     setup_cfg_content = (
         '[metadata]\n'
