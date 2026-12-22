@@ -197,10 +197,18 @@ def _python_requires(
     return _format_python_requires(final_min, excluded)
 
 
+def _is_file_directive(raw: str) -> bool:
+    return raw.strip().startswith('file:')
+
+
 def _requires(
         cfg: NoTransformConfigParser, which: str, section: str = 'options',
 ) -> list[str]:
     raw = cfg.get(section, which, fallback='')
+
+    # setuptools' `file:` directive reads requirements from a file
+    if _is_file_directive(raw):
+        return []
 
     require_group = _parse_list(raw)
     if not require_group:
@@ -402,6 +410,9 @@ def format_file(
 
     if cfg.has_section('options.extras_require'):
         for key in cfg['options.extras_require']:
+            raw = cfg['options.extras_require'][key]
+            if _is_file_directive(raw):
+                continue
             cfg['options.extras_require'][key] = _fmt_list_always(
                 _requires(cfg, key, 'options.extras_require'),
             )

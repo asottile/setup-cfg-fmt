@@ -988,6 +988,31 @@ def test_min_py3_version_less_than_minimum(tmpdir):
     )
 
 
+def test_file_directive_requirements_are_preserved(tmpdir):
+    setup_cfg_content = (
+        '[metadata]\n'
+        'name = test\n'
+        '[options]\n'
+        'install_requires = file: requirements.txt\n'
+        'setup_requires = file:setup-requirements.txt\n'
+        '[options.extras_require]\n'
+        'dev = file:requirements-dev.txt\n'
+        'ci = file: a.txt, b.txt\n'
+        'plain =\n'
+        '    pytest\n'
+    )
+    setup_cfg = tmpdir.join('setup.cfg')
+    setup_cfg.write(setup_cfg_content)
+
+    main((str(setup_cfg),))
+
+    out = setup_cfg.read()
+    assert 'install_requires = file: requirements.txt\n' in out
+    assert 'setup_requires = file:setup-requirements.txt\n' in out
+    assert 'dev = file:requirements-dev.txt\n' in out
+    assert 'ci = file: a.txt, b.txt\n' in out
+    assert 'plain =\n    pytest\n' in out
+
 def test_rewrite_extras(tmpdir):
     setup_cfg_content = (
         '[metadata]\n'
