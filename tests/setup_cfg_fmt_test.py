@@ -43,6 +43,26 @@ def test_case_insensitive_glob(s, expected):
     assert _case_insensitive_glob(s) == expected
 
 
+@pytest.mark.parametrize('newline', ('\n', '\r\n', '\r'))
+def test_keeps_newlines_and_utf8(tmp_path, newline):
+    setup_cfg = tmp_path / 'setup.cfg'
+    contents = f'[metadata]{newline}name=my-pkg{newline}author = 李{newline}'
+    setup_cfg.write_bytes(contents.encode())
+
+    assert main((str(setup_cfg),))
+    expected = contents.replace('name=my-pkg', 'name = my_pkg')
+    assert setup_cfg.read_bytes() == expected.encode()
+    assert not main((str(setup_cfg),))
+
+
+def test_mixed_newlines_use_lf_on_rewrite(tmp_path):
+    setup_cfg = tmp_path / 'setup.cfg'
+    setup_cfg.write_bytes(b'[metadata]\r\nname=pkg\n')
+
+    assert main((str(setup_cfg),))
+    assert setup_cfg.read_bytes() == b'[metadata]\nname = pkg\n'
+
+
 def test_noop(tmpdir):
     setup_cfg = tmpdir.join('setup.cfg')
     setup_cfg.write(

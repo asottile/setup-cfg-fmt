@@ -160,10 +160,11 @@ TOX_ENV = re.compile(r'py3(\d+)')
 
 
 def _python_requires(
-        setup_cfg: str, *, min_py_version: tuple[int, int] | None,
+        setup_cfg: str,
+        cfg: NoTransformConfigParser,
+        *,
+        min_py_version: tuple[int, int] | None,
 ) -> str | None:
-    cfg = NoTransformConfigParser()
-    cfg.read(setup_cfg)
     current_value = cfg.get('options', 'python_requires', fallback='')
     classifiers = cfg.get('metadata', 'classifiers', fallback='')
 
@@ -341,8 +342,9 @@ def format_file(
         min_py_version: tuple[int, int] | None,
         max_py_version: tuple[int, int],
 ) -> bool:
-    with open(filename) as f:
+    with open(filename, encoding='UTF-8') as f:
         contents = f.read()
+        newline = f.newlines if isinstance(f.newlines, str) else '\n'
 
     cfg = NoTransformConfigParser()
     cfg.read_string(contents)
@@ -386,7 +388,7 @@ def format_file(
     if licenses:
         cfg['metadata']['license_files'] = _fmt_list(sorted(set(licenses)))
 
-    requires = _python_requires(filename, min_py_version=min_py_version)
+    requires = _python_requires(filename, cfg, min_py_version=min_py_version)
     if requires is not None:
         if not cfg.has_section('options'):
             cfg.add_section('options')
@@ -451,7 +453,7 @@ def format_file(
     new_contents = new_contents.replace(' \n', '\n')
 
     if new_contents != contents:
-        with open(filename, 'w') as f:
+        with open(filename, 'w', encoding='UTF-8', newline=newline) as f:
             f.write(new_contents)
 
     return new_contents != contents
